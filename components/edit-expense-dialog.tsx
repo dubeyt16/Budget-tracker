@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -36,12 +36,19 @@ export function EditExpenseDialog({
   onSave,
   onClose,
 }: EditExpenseDialogProps) {
-  const [amount, setAmount] = useState(expense?.amount.toString() || "")
-  const [description, setDescription] = useState(expense?.description || "")
-  const [categoryId, setCategoryId] = useState(expense?.categoryId || "")
-  const [date, setDate] = useState<Date | undefined>(
-    expense ? new Date(expense.date) : undefined
-  )
+  const [amount, setAmount] = useState("")
+  const [description, setDescription] = useState("")
+  const [categoryId, setCategoryId] = useState("")
+  const [date, setDate] = useState<Date | undefined>(undefined)
+
+  useEffect(() => {
+    if (expense) {
+      setAmount(formatAmount(expense.amount))
+      setDescription(expense.description)
+      setCategoryId(expense.categoryId)
+      setDate(new Date(expense.date))
+    }
+  }, [expense])
 
   if (!expense) return null
 

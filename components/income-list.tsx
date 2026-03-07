@@ -4,6 +4,7 @@ import { CategoryIcon } from "@/components/category-icon"
 import { Button } from "@/components/ui/button"
 import { Pencil, Trash2 } from "lucide-react"
 import type { Income, IncomeSource } from "@/lib/budget-types"
+import { formatAmount } from "@/lib/utils"
 
 interface IncomeListProps {
   incomes: Income[]
@@ -64,7 +65,7 @@ export function IncomeList({
             </div>
             <span className="text-sm font-semibold text-foreground tabular-nums">
               {currencySymbol}
-              {income.amount.toFixed(2)}
+              {formatAmount(income.amount)}
             </span>
             <div className="flex gap-1">
               <Button

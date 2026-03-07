@@ -2,6 +2,7 @@
 
 import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid, Cell } from "recharts"
 import type { Category, Expense } from "@/lib/budget-types"
+import { formatAmount } from "@/lib/utils"
 
 interface CategoryBarChartProps {
   expenses: Expense[]
@@ -62,11 +63,11 @@ export function CategoryBarChart({ expenses, categories, currencySymbol }: Categ
             />
             <YAxis
               tick={{ fontSize: 10 }}
-              tickFormatter={(value: number) => `${currencySymbol}${value.toFixed(0)}`}
+              tickFormatter={(value: number) => `${currencySymbol}${formatAmount(value)}`}
             />
             <Tooltip
               cursor={{ fill: "hsla(0, 0%, 80%, 0.25)" }}
-              formatter={(value: number) => [`${currencySymbol}${value.toFixed(2)}`, "Spent"]}
+              formatter={(value: number) => [`${currencySymbol}${formatAmount(value)}`, "Spent"]}
             />
             <Bar dataKey="total" radius={[4, 4, 0, 0]}>
               {data.map((entry) => (

@@ -20,7 +20,8 @@ interface AccountSelectorProps {
 }
 
 export function AccountSelector({ accounts, value, onChange, showAll = false }: AccountSelectorProps) {
-  const getCurrencySymbol = (code: string) => CURRENCIES.find((c) => c.code === code)?.symbol || code
+  const getCurrencySymbol = (account: Account) =>
+    account.displaySymbol ?? CURRENCIES.find((c) => c.code === account.currencyCode)?.symbol ?? account.currencyCode
 
   return (
     <Select value={value} onValueChange={onChange}>
@@ -52,7 +53,7 @@ export function AccountSelector({ accounts, value, onChange, showAll = false }: 
                 />
               </span>
               <span className="truncate">{account.name}</span>
-              <span className="text-muted-foreground text-xs">{getCurrencySymbol(account.currencyCode)}</span>
+              <span className="text-muted-foreground text-xs">{getCurrencySymbol(account)}</span>
               {account.isPrimary && <Star className="h-3 w-3 text-amber-500 fill-amber-500" />}
             </span>
           </SelectItem>

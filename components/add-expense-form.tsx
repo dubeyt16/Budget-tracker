@@ -19,9 +19,11 @@ export function AddExpenseForm({
   categories,
   currencySymbol,
   onAdd,
+  addCategoryButton,
 }: {
   categories: Category[]
   currencySymbol: string
+  addCategoryButton?: React.ReactNode
   onAdd: (expense: {
     amount: number
     description: string
@@ -147,6 +149,11 @@ export function AddExpenseForm({
             </button>
           ))}
         </div>
+        {addCategoryButton && (
+          <div className="mt-2">
+            {addCategoryButton}
+          </div>
+        )}
       </div>
 
       <div className="flex items-center gap-2">

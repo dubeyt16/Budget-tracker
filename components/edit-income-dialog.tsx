@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -18,7 +18,7 @@ import {
 } from "@/components/ui/popover"
 import { CategoryIcon } from "@/components/category-icon"
 import { CalendarIcon } from "lucide-react"
-import { cn } from "@/lib/utils"
+import { cn, formatAmount } from "@/lib/utils"
 import type { Income, IncomeSource } from "@/lib/budget-types"
 
 interface EditIncomeDialogProps {
@@ -36,12 +36,19 @@ export function EditIncomeDialog({
   onSave,
   onClose,
 }: EditIncomeDialogProps) {
-  const [amount, setAmount] = useState(income?.amount.toString() || "")
-  const [description, setDescription] = useState(income?.description || "")
-  const [sourceId, setSourceId] = useState(income?.sourceId || "")
-  const [date, setDate] = useState<Date | undefined>(
-    income ? new Date(income.date) : undefined
-  )
+  const [amount, setAmount] = useState("")
+  const [description, setDescription] = useState("")
+  const [sourceId, setSourceId] = useState("")
+  const [date, setDate] = useState<Date | undefined>(undefined)
+
+  useEffect(() => {
+    if (income) {
+      setAmount(formatAmount(income.amount))
+      setDescription(income.description)
+      setSourceId(income.sourceId)
+      setDate(new Date(income.date))
+    }
+  }, [income])
 
   if (!income) return null
 

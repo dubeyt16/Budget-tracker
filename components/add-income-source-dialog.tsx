@@ -44,7 +44,7 @@ export function AddIncomeSourceDialog({
       <DialogTrigger asChild>
         <Button variant="outline" size="sm" className="gap-1.5">
           <Plus className="h-3.5 w-3.5" />
-          New Source
+          Add New Source
         </Button>
       </DialogTrigger>
       <DialogContent className="sm:max-w-sm">

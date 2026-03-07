@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input"
 import { Button } from "@/components/ui/button"
 import { Pencil, Check } from "lucide-react"
 import type { Category, Expense } from "@/lib/budget-types"
+import { formatAmount } from "@/lib/utils"
 
 export function BudgetSummary({
   expenses,
@@ -61,7 +62,7 @@ export function BudgetSummary({
             <div className="flex flex-col gap-1">
               <div className="flex items-center justify-between">
                 <span className="text-xs text-muted-foreground">
-                  Budgeted spending: {currencySymbol}{budgetedSpent.toFixed(2)} of {currencySymbol}{totalBudget.toFixed(2)}
+                  Budgeted spending: {currencySymbol}{formatAmount(budgetedSpent)} of {currencySymbol}{formatAmount(totalBudget)}
                 </span>
                 <span className="text-xs font-medium tabular-nums text-foreground">
                   {((budgetedSpent / totalBudget) * 100).toFixed(0)}%
@@ -161,11 +162,11 @@ export function BudgetSummary({
                     ) : (
                       <div className="flex items-center gap-1">
                         <span className="text-xs tabular-nums text-foreground font-semibold">
-                          {currencySymbol}{cat.total.toFixed(2)}
+                          {currencySymbol}{formatAmount(cat.total)}
                         </span>
                         {cat.budget > 0 && (
                           <span className="text-[10px] text-muted-foreground tabular-nums">
-                            /{currencySymbol}{cat.budget.toFixed(2)}
+                            /{currencySymbol}{formatAmount(cat.budget)}
                           </span>
                         )}
                         {alertLabel && (

@@ -4,6 +4,7 @@ import { useState, useCallback } from "react"
 import { PieChart, Pie, Cell, ResponsiveContainer, Sector } from "recharts"
 import { CategoryIcon } from "@/components/category-icon"
 import type { Category, Expense } from "@/lib/budget-types"
+import { formatAmount } from "@/lib/utils"
 
 interface SpendingChartProps {
   expenses: Expense[]
@@ -49,7 +50,7 @@ function renderActiveShape(props: ShapeProps & { currencySymbol: string }) {
       </text>
       {payload.budget > 0 ? (
         <text x={cx} y={cy + 24} textAnchor="middle" fill="currentColor" className="text-[11px] fill-muted-foreground">
-          {`of ${currencySymbol}${payload.budget.toFixed(2)} budget`}
+          {`of ${currencySymbol}${formatAmount(payload.budget)} budget`}
         </text>
       ) : (
         <text x={cx} y={cy + 24} textAnchor="middle" fill="currentColor" className="text-[11px] fill-muted-foreground">
@@ -201,7 +202,7 @@ export function SpendingChart({
               </span>
               <span className="text-xs tabular-nums text-muted-foreground">{pct}%</span>
               <span className="text-xs font-semibold tabular-nums text-foreground">
-                {currencySymbol}{entry.value.toFixed(2)}
+                {currencySymbol}{formatAmount(entry.value)}
               </span>
             </button>
           )

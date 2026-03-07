@@ -2,6 +2,7 @@
 
 import { CategoryIcon } from "@/components/category-icon"
 import type { IncomeSource, Income } from "@/lib/budget-types"
+import { formatAmount } from "@/lib/utils"
 
 export function IncomeSummary({
   incomes,
@@ -28,7 +29,7 @@ export function IncomeSummary({
         Total Income
       </p>
       <p className="mt-1 text-3xl font-bold tracking-tight text-foreground tabular-nums">
-        {currencySymbol}{totalIncome.toFixed(2)}
+        {currencySymbol}{formatAmount(totalIncome)}
       </p>
       <p className="mt-2 text-xs text-muted-foreground">
         {incomes.length} deposit{incomes.length !== 1 ? "s" : ""} from{" "}
@@ -60,7 +61,7 @@ export function IncomeSummary({
                   </span>
                   <span className="text-xs tabular-nums text-muted-foreground">{pct}%</span>
                   <span className="text-xs font-semibold tabular-nums text-foreground">
-                    {currencySymbol}{source.total.toFixed(2)}
+                    {currencySymbol}{formatAmount(source.total)}
                   </span>
                 </div>
               )

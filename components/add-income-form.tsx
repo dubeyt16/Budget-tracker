@@ -19,9 +19,10 @@ interface AddIncomeFormProps {
   sources: IncomeSource[]
   currencySymbol: string
   onAdd: (data: { amount: number; description: string; sourceId: string; date: Date }) => void
+  addIncomeSourceButton?: React.ReactNode
 }
 
-export function AddIncomeForm({ sources, currencySymbol, onAdd }: AddIncomeFormProps) {
+export function AddIncomeForm({ sources, currencySymbol, onAdd, addIncomeSourceButton }: AddIncomeFormProps) {
   const [amount, setAmount] = useState("")
   const [description, setDescription] = useState("")
   const [sourceId, setSourceId] = useState(sources[0]?.id || "")
@@ -133,6 +134,11 @@ export function AddIncomeForm({ sources, currencySymbol, onAdd }: AddIncomeFormP
             </button>
           ))}
         </div>
+        {addIncomeSourceButton && (
+          <div className="mt-2">
+            {addIncomeSourceButton}
+          </div>
+        )}
       </div>
 
       <Button type="submit" className="h-11 mt-2" disabled={!amount || !sourceId}>

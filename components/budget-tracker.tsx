@@ -1,7 +1,7 @@
 "use client"
 
 import type React from "react"
-import { useState, useCallback, useMemo } from "react"
+import { useState, useCallback, useMemo, useEffect } from "react"
 import { AddExpenseForm } from "@/components/add-expense-form"
 import { AddCategoryDialog } from "@/components/add-category-dialog"
 import { AddIncomeForm } from "@/components/add-income-form"
@@ -28,9 +28,62 @@ import {
   getTimePeriodLabel,
 } from "@/lib/budget-types"
 import type { Category, Expense, IncomeSource, Income, Account, TimePeriod } from "@/lib/budget-types"
+import { formatAmount } from "@/lib/utils"
 import { Wallet, TrendingDown, TrendingUp, Star } from "lucide-react"
+import { CurrencySymbolSwitcher } from "@/components/currency-symbol-switcher"
+
+const BUDGET_TRACKER_STORAGE_KEY = "budget-tracker-data"
+
+const DEFAULT_ACCOUNT: Account = {
+  id: "primary",
+  name: "Primary Account",
+  currencyCode: "INR",
+  isPrimary: true,
+  color: "oklch(0.55 0.18 245)",
+  icon: "wallet",
+}
+
+interface PersistedData {
+  expenses: Expense[]
+  incomes: Income[]
+  categories: Category[]
+  incomeSources: IncomeSource[]
+  accounts: Account[]
+}
+
+function getDefaultPersistedData(): PersistedData {
+  return {
+    expenses: [],
+    incomes: [],
+    categories: DEFAULT_CATEGORIES,
+    incomeSources: DEFAULT_INCOME_SOURCES,
+    accounts: [DEFAULT_ACCOUNT],
+  }
+}
+
+function loadFromStorage(): PersistedData | null {
+  if (typeof window === "undefined") return null
+  try {
+    const raw = localStorage.getItem(BUDGET_TRACKER_STORAGE_KEY)
+    if (!raw) return null
+    const parsed = JSON.parse(raw) as PersistedData
+    if (
+      !Array.isArray(parsed.expenses) ||
+      !Array.isArray(parsed.incomes) ||
+      !Array.isArray(parsed.categories) ||
+      !Array.isArray(parsed.incomeSources) ||
+      !Array.isArray(parsed.accounts)
+    ) {
+      return null
+    }
+    return parsed
+  } catch {
+    return null
+  }
+}
 
 export function BudgetTracker() {
+  const [hasHydrated, setHasHydrated] = useState(false)
   const [categories, setCategories] = useState<Category[]>(DEFAULT_CATEGORIES)
   const [expenses, setExpenses] = useState<Expense[]>([])
   const [incomeSources, setIncomeSources] = useState<IncomeSource[]>(DEFAULT_INCOME_SOURCES)
@@ -39,29 +92,43 @@ export function BudgetTracker() {
   const [editingExpense, setEditingExpense] = useState<Expense | null>(null)
   const [editingIncome, setEditingIncome] = useState<Income | null>(null)
   const [timePeriod, setTimePeriod] = useState<TimePeriod>("month")
-
-  // Accounts state
-  const [accounts, setAccounts] = useState<Account[]>([
-    {
-      id: "primary",
-      name: "Primary Account",
-      currencyCode: "INR",
-      isPrimary: true,
-      color: "oklch(0.55 0.18 245)",
-      icon: "wallet",
-    },
-  ])
+  const [accounts, setAccounts] = useState<Account[]>([DEFAULT_ACCOUNT])
   const [activeAccountId, setActiveAccountId] = useState<string>("primary")
+
+  useEffect(() => {
+    const loaded = loadFromStorage()
+    if (loaded) {
+      setCategories(loaded.categories)
+      setExpenses(loaded.expenses)
+      setIncomeSources(loaded.incomeSources)
+      setIncomes(loaded.incomes)
+      setAccounts(loaded.accounts)
+      const primary = loaded.accounts.find((a) => a.isPrimary) ?? loaded.accounts[0]
+      setActiveAccountId(primary?.id ?? "primary")
+    }
+    setHasHydrated(true)
+  }, [])
+
+  useEffect(() => {
+    if (!hasHydrated) return
+    localStorage.setItem(
+      BUDGET_TRACKER_STORAGE_KEY,
+      JSON.stringify({ expenses, incomes, categories, incomeSources, accounts })
+    )
+  }, [hasHydrated, expenses, incomes, categories, incomeSources, accounts])
 
   const activeAccount = useMemo(
     () => accounts.find((a) => a.id === activeAccountId) || accounts.find((a) => a.isPrimary) || accounts[0],
     [accounts, activeAccountId]
   )
 
-  const currencySymbol = useMemo(
-    () => CURRENCIES.find((c) => c.code === activeAccount?.currencyCode)?.symbol || "$",
-    [activeAccount]
-  )
+  const currencySymbol = useMemo(() => {
+    if (activeAccountId === "all") {
+      const primary = accounts.find((a) => a.isPrimary) ?? accounts[0]
+      return primary?.displaySymbol ?? CURRENCIES.find((c) => c.code === primary?.currencyCode)?.symbol ?? "$"
+    }
+    return activeAccount?.displaySymbol ?? CURRENCIES.find((c) => c.code === activeAccount?.currencyCode)?.symbol ?? "$"
+  }, [activeAccount, activeAccountId, accounts])
 
   // Filter expenses and incomes by account and time period
   const accountExpenses = useMemo(() => {
@@ -244,6 +311,12 @@ export function BudgetTracker() {
     )
   }, [])
 
+  const handleUpdateAccountDisplaySymbol = useCallback((accountId: string, displaySymbol: string | undefined) => {
+    setAccounts((prev) =>
+      prev.map((a) => (a.id === accountId ? { ...a, displaySymbol } : a))
+    )
+  }, [])
+
   return (
     <div className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 lg:px-8">
       <header className="mb-6 flex flex-col gap-4">
@@ -263,8 +336,6 @@ export function BudgetTracker() {
           </div>
           <div className="flex items-center gap-2 flex-wrap">
             <AddAccountDialog onAdd={handleAddAccount} existingAccountsCount={accounts.length} />
-            <AddCategoryDialog onAdd={handleAddCategory} currencySymbol={currencySymbol} />
-            <AddIncomeSourceDialog onAdd={handleAddIncomeSource} />
           </div>
         </div>
 
@@ -276,6 +347,13 @@ export function BudgetTracker() {
               onChange={setActiveAccountId}
               showAll={accounts.length > 1}
             />
+            {activeAccountId !== "all" && (
+              <CurrencySymbolSwitcher
+                account={activeAccount}
+                accounts={accounts}
+                onUpdateAccount={handleUpdateAccountDisplaySymbol}
+              />
+            )}
             {activeAccountId !== "all" && activeAccount && !activeAccount.isPrimary && (
               <Button
                 variant="ghost"
@@ -311,7 +389,7 @@ export function BudgetTracker() {
           <div>
             <p className="text-xs text-muted-foreground">Total Income</p>
             <p className="text-lg font-bold tabular-nums text-foreground">
-              {currencySymbol}{totalIncome.toFixed(2)}
+              {currencySymbol}{formatAmount(totalIncome)}
             </p>
           </div>
         </div>
@@ -322,7 +400,7 @@ export function BudgetTracker() {
           <div>
             <p className="text-xs text-muted-foreground">Total Expenses</p>
             <p className="text-lg font-bold tabular-nums text-foreground">
-              {currencySymbol}{totalExpenses.toFixed(2)}
+              {currencySymbol}{formatAmount(totalExpenses)}
             </p>
           </div>
         </div>
@@ -344,53 +422,87 @@ export function BudgetTracker() {
               className="text-lg font-bold tabular-nums"
               style={{ color: balance >= 0 ? "oklch(0.65 0.18 145)" : "oklch(0.577 0.245 27.325)" }}
             >
-              {balance >= 0 ? "+" : ""}{currencySymbol}{balance.toFixed(2)}
+              {balance >= 0 ? "+" : ""}{currencySymbol}{formatAmount(balance)}
             </p>
           </div>
         </div>
       </div>
 
-      <div className="grid gap-8 lg:grid-cols-[1fr_360px]">
-        <div className="flex flex-col gap-8">
-          {/* Tabs for Expense vs Income */}
-          <Tabs defaultValue="expense" className="w-full">
-            <TabsList className="grid w-full grid-cols-2 mb-4">
-              <TabsTrigger value="expense" className="gap-2">
-                <TrendingDown className="h-4 w-4" />
-                Add Expense
-              </TabsTrigger>
-              <TabsTrigger value="income" className="gap-2">
-                <TrendingUp className="h-4 w-4" />
-                Add Income
-              </TabsTrigger>
-            </TabsList>
-            <TabsContent value="expense">
-              <section className="rounded-xl border bg-card p-5 shadow-sm">
-                <h2 className="mb-4 text-base font-semibold text-foreground">
-                  Add Expense
-                </h2>
-                <AddExpenseForm
-                  categories={categories}
-                  currencySymbol={currencySymbol}
-                  onAdd={handleAddExpense}
-                />
-              </section>
-            </TabsContent>
-            <TabsContent value="income">
-              <section className="rounded-xl border bg-card p-5 shadow-sm">
-                <h2 className="mb-4 text-base font-semibold text-foreground">
-                  Add Income
-                </h2>
-                <AddIncomeForm
-                  sources={incomeSources}
-                  currencySymbol={currencySymbol}
-                  onAdd={handleAddIncome}
-                />
-              </section>
-            </TabsContent>
-          </Tabs>
+      <div className="grid gap-8 lg:grid-cols-[1fr_360px] mb-8">
+        <div className="flex flex-col gap-6">
+          <SpendingChart
+            expenses={accountExpenses}
+            categories={categories}
+            currencySymbol={currencySymbol}
+            onCategoryClick={handleCategoryFilter}
+            activeCategoryId={activeCategoryId}
+          />
+          <CategoryBarChart
+            expenses={accountExpenses}
+            categories={categories}
+            currencySymbol={currencySymbol}
+          />
+        </div>
+        <aside className="flex flex-col gap-6 lg:sticky lg:top-8 lg:self-start">
+          <BudgetSummary
+            expenses={accountExpenses}
+            categories={categories}
+            currencySymbol={currencySymbol}
+            onUpdateBudget={handleUpdateBudget}
+          />
+          <IncomeSummary
+            incomes={accountIncomes}
+            sources={incomeSources}
+            currencySymbol={currencySymbol}
+          />
+        </aside>
+      </div>
 
-          <section>
+      <div className="flex flex-col gap-8">
+        <Tabs defaultValue="expense" className="w-full">
+          <TabsList className="grid w-full grid-cols-2 mb-4">
+            <TabsTrigger value="expense" className="gap-2">
+              <TrendingDown className="h-4 w-4" />
+              Add Expense
+            </TabsTrigger>
+            <TabsTrigger value="income" className="gap-2">
+              <TrendingUp className="h-4 w-4" />
+              Add Income
+            </TabsTrigger>
+          </TabsList>
+          <TabsContent value="expense">
+            <section className="rounded-xl border bg-card p-5 shadow-sm">
+              <h2 className="mb-4 text-base font-semibold text-foreground">
+                Add Expense
+              </h2>
+              <AddExpenseForm
+                categories={categories}
+                currencySymbol={currencySymbol}
+                onAdd={handleAddExpense}
+                addCategoryButton={
+                  <AddCategoryDialog onAdd={handleAddCategory} currencySymbol={currencySymbol} />
+                }
+              />
+            </section>
+          </TabsContent>
+          <TabsContent value="income">
+            <section className="rounded-xl border bg-card p-5 shadow-sm">
+              <h2 className="mb-4 text-base font-semibold text-foreground">
+                Add Income
+              </h2>
+              <AddIncomeForm
+                sources={incomeSources}
+                currencySymbol={currencySymbol}
+                onAdd={handleAddIncome}
+                addIncomeSourceButton={
+                  <AddIncomeSourceDialog onAdd={handleAddIncomeSource} />
+                }
+              />
+            </section>
+          </TabsContent>
+        </Tabs>
+
+        <section>
             <h2 className="mb-3 text-base font-semibold text-foreground">
               Transactions
             </h2>
@@ -458,7 +570,7 @@ export function BudgetTracker() {
                             </span>
                           </div>
                           <span className="text-sm font-semibold text-foreground tabular-nums">
-                            {currencySymbol}{expense.amount.toFixed(2)}
+                            {currencySymbol}{formatAmount(expense.amount)}
                           </span>
                         </div>
                       )
@@ -468,33 +580,6 @@ export function BudgetTracker() {
             </section>
           )}
         </div>
-
-        <aside className="flex flex-col gap-6 lg:sticky lg:top-8 lg:self-start">
-          <SpendingChart
-            expenses={accountExpenses}
-            categories={categories}
-            currencySymbol={currencySymbol}
-            onCategoryClick={handleCategoryFilter}
-            activeCategoryId={activeCategoryId}
-          />
-          <CategoryBarChart
-            expenses={accountExpenses}
-            categories={categories}
-            currencySymbol={currencySymbol}
-          />
-          <IncomeSummary
-            incomes={accountIncomes}
-            sources={incomeSources}
-            currencySymbol={currencySymbol}
-          />
-          <BudgetSummary
-            expenses={accountExpenses}
-            categories={categories}
-            currencySymbol={currencySymbol}
-            onUpdateBudget={handleUpdateBudget}
-          />
-        </aside>
-      </div>
 
       <EditExpenseDialog
         expense={editingExpense}

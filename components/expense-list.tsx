@@ -4,7 +4,7 @@ import { CategoryIcon } from "@/components/category-icon"
 import { Button } from "@/components/ui/button"
 import { Trash2, Pencil } from "lucide-react"
 import type { Category, Expense } from "@/lib/budget-types"
-import { cn } from "@/lib/utils"
+import { cn, formatAmount } from "@/lib/utils"
 
 export function ExpenseList({
   expenses,
@@ -105,9 +105,9 @@ export function ExpenseList({
 
                   return (
                     <span className="flex items-center gap-1 text-sm font-semibold tabular-nums text-foreground">
-                      {currencySymbol}{spent.toFixed(2)}{" "}
+                      {currencySymbol}{formatAmount(spent)}{" "}
                       <span className="font-normal text-muted-foreground">
-                        / {currencySymbol}{activeCategory.budget.toFixed(2)}
+                        / {currencySymbol}{formatAmount(activeCategory.budget)}
                       </span>
                       {alertLabel && (
                         <span
@@ -193,7 +193,7 @@ export function ExpenseList({
                   </span>
                 </div>
                 <span className="text-sm font-semibold text-foreground tabular-nums">
-                  {currencySymbol}{expense.amount.toFixed(2)}
+                  {currencySymbol}{formatAmount(expense.amount)}
                 </span>
                 <div className="flex items-center gap-1">
                   {expense.isRecurring && (

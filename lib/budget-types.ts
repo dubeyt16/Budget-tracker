@@ -42,6 +42,8 @@ export interface Account {
   isPrimary: boolean
   color: string
   icon: string
+  /** Override display symbol; no conversion, symbol only */
+  displaySymbol?: string
 }
 
 export type TimePeriod = "week" | "month" | "quarter" | "year" | "all"
